@@ -72,6 +72,8 @@ set_ipp_error (ipp_status_t status, const char *message)
 static PyObject *
 PyObj_from_UTF8 (const char *utf8)
 {
+  if (!utf8)
+    Py_RETURN_NONE;
   PyObject *val = PyUnicode_Decode (utf8, strlen (utf8), "utf-8", NULL);
   if (!val) {
     // CUPS 1.2 always gives us UTF-8.  Before CUPS 1.2, the
@@ -3397,9 +3399,11 @@ Connection_getPrinterAttributes (Connection *self, PyObject *args,
 	PyDict_SetItemString (ret, ippGetName (attr), list);
 	Py_DECREF (list);
       } else {
-	PyObject *val = PyObject_from_attr_value (attr, i);
-	PyDict_SetItemString (ret, ippGetName (attr), val);
-	Py_XDECREF (val);
+	PyObject *val = PyObject_from_attr_value (attr, 0);
+	if (val) {
+	  PyDict_SetItemString (ret, ippGetName (attr), val);
+	  Py_DECREF (val);
+	}
       }
     }
 

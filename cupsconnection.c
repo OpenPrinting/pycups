@@ -1552,9 +1552,8 @@ Connection_getJobs (Connection *self, PyObject *args, PyObject *kwds)
 		NULL, which ? which : "not-completed");
 
   ippAddBoolean (request, IPP_TAG_OPERATION, "my-jobs", my_jobs);
-  if (my_jobs)
-    ippAddString (request, IPP_TAG_OPERATION, IPP_TAG_NAME,
-		  "requesting-user-name", NULL, cupsUser());
+  ippAddString (request, IPP_TAG_OPERATION, IPP_TAG_NAME,
+		"requesting-user-name", NULL, cupsUser());
 
   if (limit > 0)
     ippAddInteger (request, IPP_TAG_OPERATION, IPP_TAG_INTEGER,
@@ -1688,6 +1687,8 @@ Connection_getJobAttributes (Connection *self, PyObject *args, PyObject *kwds)
   snprintf (uri, sizeof (uri), "ipp://localhost/jobs/%d", job_id);
   ippAddString (request, IPP_TAG_OPERATION, IPP_TAG_URI, "job-uri",
 		NULL, uri);
+  ippAddString (request, IPP_TAG_OPERATION, IPP_TAG_NAME,
+		"requesting-user-name", NULL, cupsUser());
   if (requested_attrs)
     ippAddStrings (request, IPP_TAG_OPERATION, IPP_TAG_KEYWORD,
 		   "requested-attributes", n_attrs, NULL,

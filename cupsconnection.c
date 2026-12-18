@@ -5037,7 +5037,8 @@ PyMethodDef Connection_methods[] =
 
     { "addPrinter",
       (PyCFunction) Connection_addPrinter, METH_VARARGS | METH_KEYWORDS,
-      "addPrinter(name) -> None\n\n"
+      "addPrinter(name, filename=None, ppdname=None, info=None,\n"
+      "           location=None, device=None, ppd=None) -> None\n\n"
       "Add or adjust a print queue.  Several parameters can select which\n"
       "PPD to use (filename, ppdname, and ppd) but only one may be\n"
       "given.\n\n"

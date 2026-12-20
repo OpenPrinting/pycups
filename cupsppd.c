@@ -784,7 +784,27 @@ PPD_writeFd (PPD *self, PyObject *args)
 	choice = ppdFindMarkedChoice (self->ppd, "PageSize");
 
       if (choice) {
-	fprintf (out, "*Default%s: %s", keyword, choice->choice);
+	ppd_size_t *size;
+
+	// A custom page size is marked as the "Custom" choice; write the
+	// size itself, as the CUPS web interface does.
+	if (!strcmp (choice->choice, "Custom") &&
+	    (!strcmp (choice->option->keyword, "PageSize") ||
+	     !strcmp (choice->option->keyword, "PageRegion")) &&
+	    (size = ppdPageSize (self->ppd, "Custom")) != NULL &&
+	    size->width > 0 && size->length > 0) {
+	  char *width = PyOS_double_to_string (size->width, 'g', 6, 0, NULL);
+	  char *length = PyOS_double_to_string (size->length, 'g', 6, 0, NULL);
+	  if (width && length)
+	    fprintf (out, "*Default%s: Custom.%sx%s", keyword, width, length);
+	  else {
+	    PyErr_Clear ();
+	    fprintf (out, "*Default%s: %s", keyword, choice->choice);
+	  }
+	  PyMem_Free (width);
+	  PyMem_Free (length);
+	} else
+	  fprintf (out, "*Default%s: %s", keyword, choice->choice);
 	if (strchr (end, '\r'))
 	  fputs ("\r", out);
 	fputs ("\n", out);

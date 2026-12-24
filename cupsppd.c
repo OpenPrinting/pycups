@@ -252,10 +252,14 @@ PPD_dealloc (PPD *self)
 
   if (self->ppd)
     ppdClose (self->ppd);
-  if (self->conv_from)
+  if (self->conv_from) {
     iconv_close (*self->conv_from);
-  if (self->conv_to)
+    free (self->conv_from);
+  }
+  if (self->conv_to) {
     iconv_close (*self->conv_to);
+    free (self->conv_to);
+  }
 
   ((PyObject *)self)->ob_type->tp_free ((PyObject *) self);
 }

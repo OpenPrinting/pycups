@@ -1,29 +1,23 @@
 #!/usr/bin/python3
-"""Exercise getJobs against a CUPS test queue with job retention enabled."""
-
 import sys
 import cups
 
 
 def test_get_jobs (printer):
+    # Cancel a held job to get a retained document without printing it.
     conn = cups.Connection ()
-    # Cancel a held job so there is a retained document without printing it.
     job_id = conn.printFile (printer, __file__, "getJobs test",
                              {"job-hold-until": "indefinite"})
     try:
         conn.cancelJob (job_id)
-        attrs = conn.getJobAttributes (job_id)
-        assert attrs["job-preserved"] is True
-
-        requested = ["job-preserved"]
-        jobs = conn.getJobs (which_jobs="completed",
-                             requested_attributes=requested)
-        assert jobs[job_id] == {"job-preserved": True}
-        assert requested == ["job-preserved"]
-
-        jobs = conn.getJobs (which_jobs="completed",
-                             requested_attributes=["job-id", "job-preserved"])
-        assert jobs[job_id]["job-preserved"] is True
+        assert conn.getJobAttributes (job_id)["job-preserved"] is True
+        for attrs in (["job-preserved"], ["job-id", "job-preserved"]):
+            requested = attrs.copy ()
+            jobs = conn.getJobs (which_jobs="completed",
+                                 requested_attributes=requested)
+            assert requested == attrs
+            assert "job-id" not in jobs[job_id]
+            assert jobs[job_id]["job-preserved"] is True
     finally:
         conn.cancelJob (job_id, purge_job=True)
 

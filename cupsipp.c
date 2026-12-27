@@ -338,7 +338,7 @@ build_IPPAttribute (ipp_attribute_t *attr)
 
       case IPP_TAG_BOOLEAN:
 	value = PyBool_FromLong (ippGetBoolean (attr, i));
-	debugprintf ("b%d", ippGetInteger (attr, i));
+	debugprintf ("b%d", ippGetBoolean (attr, i));
 	break;
 
       case IPP_TAG_TEXT:

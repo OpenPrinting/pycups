@@ -8,6 +8,19 @@ def callback (prompt):
     password = raw_input (prompt)
     return password
 
+def test_connection_endpoint (conn):
+    server, port = cups.getServer (), cups.getPort ()
+    try:
+        cups.setServer ("other.invalid")
+        cups.setPort (8631 if port != 8631 else 8632)
+        explicit = cups.Connection (host=server, port=port)
+        for c in (conn, explicit):
+            assert c.getServer () == server
+            assert c.getPort () == port
+    finally:
+        cups.setServer (server)
+        cups.setPort (port)
+
 def test_cups_module ():
     cups.setUser ("root")
     cups.setPasswordCB (callback)
@@ -17,6 +30,8 @@ def test_cups_module ():
         print ("Couldn't get a connection to local CUPS server - {}"
                " - is CUPS running?".format(er))
         return
+
+    test_connection_endpoint (conn)
 
     # get destinations - temporary and permanent printers
     dests = list(conn.getDests ().keys ())

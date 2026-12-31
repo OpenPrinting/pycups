@@ -181,7 +181,7 @@ utf8_to_ppd_encoding (PPD *ppd, const char *inbuf)
   ret = outbuf = malloc (outsize);
   if (iconv (cdt, (char **) &inbuf, &len,
 	     &outbuf, &outbytesleft) == (size_t) -1) {
-    free (outbuf);
+    free (ret);
     return NULL;
   }
   *outbuf = '\0';

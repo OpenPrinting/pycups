@@ -197,6 +197,7 @@ Connection_init (Connection *self, PyObject *args, PyObject *kwds)
     return -1;
 
   debugprintf ("-> Connection_init(host=%s)\n", host);
+  self->port = port;
   self->host = strdup (host);
   if (!self->host) {
     debugprintf ("<- Connection_init() = -1\n");
@@ -301,6 +302,18 @@ Connection_dealloc (Connection *self)
   }
 
   ((PyObject *)self)->ob_type->tp_free ((PyObject *) self);
+}
+
+static PyObject *
+Connection_getServer (Connection *self)
+{
+  return PyObj_from_UTF8 (self->host);
+}
+
+static PyObject *
+Connection_getPort (Connection *self)
+{
+  return PyLong_FromLong (self->port);
 }
 
 static PyObject *
@@ -4770,6 +4783,18 @@ Connection_printFiles (Connection *self, PyObject *args, PyObject *kwds)
 
 PyMethodDef Connection_methods[] =
   {
+    { "getServer",
+      (PyCFunction) Connection_getServer, METH_NOARGS,
+      "getServer() -> string\n\n"
+      "@return: server name or socket path used by this connection,\n"
+      "independent of the current L{cups.getServer}() default." },
+
+    { "getPort",
+      (PyCFunction) Connection_getPort, METH_NOARGS,
+      "getPort() -> integer\n\n"
+      "@return: IPP port used to create this connection, or zero for\n"
+      "a L{cups.connectDest}() connection without a TCP peer." },
+
     { "getPrinters",
       (PyCFunction) Connection_getPrinters, METH_NOARGS,
       "getPrinters() -> dict\n\n"

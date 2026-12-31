@@ -35,7 +35,8 @@ typedef struct
 {
   PyObject_HEAD
   http_t *http;
-  char *host; /* for repr */
+  char *host;
+  int port;
   char *cb_password;
   PyThreadState *tstate;
 } Connection;

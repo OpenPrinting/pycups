@@ -28,6 +28,7 @@
 
 #include <locale.h>
 #include <pthread.h>
+#include <sys/socket.h>
 #include <wchar.h>
 #include <wctype.h>
 
@@ -521,10 +522,27 @@ cups_connectDest (PyObject *self, PyObject *args, PyObject *kwds)
 					      largs, lkwlist);
   Py_DECREF (largs);
   Py_DECREF (lkwlist);
-  connobj->host = strdup ("");
-  connobj->http = conn;
+  if (!connobj) {
+    httpClose (conn);
+    return NULL;
+  }
 
-  ret = Py_BuildValue ("(Os)", (PyObject *) connobj, resource);
+  // cupsConnectDest resolves the destination independently of cupsServer().
+  char host[HTTP_MAX_HOST];
+  http_addr_t peer;
+  socklen_t peerlen = sizeof (peer);
+  connobj->http = conn;
+  connobj->host = strdup (httpGetHostname (conn, host, sizeof (host)));
+  if (!connobj->host) {
+    Py_DECREF (connobj);
+    return PyErr_NoMemory ();
+  }
+  // httpGetAddress is unavailable on CUPS 1.7.
+  if (httpGetFd (conn) >= 0 &&
+      getpeername (httpGetFd (conn), &peer.addr, &peerlen) == 0)
+    connobj->port = httpAddrPort (&peer);
+
+  ret = Py_BuildValue ("(Ns)", (PyObject *) connobj, resource);
   return ret;
 }
 

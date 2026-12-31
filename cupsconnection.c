@@ -1570,10 +1570,16 @@ Connection_getJobs (Connection *self, PyObject *args, PyObject *kwds)
       return NULL;
     }
 
-    ippAddStrings (request, IPP_TAG_OPERATION, IPP_TAG_KEYWORD,
-		   "requested-attributes", n_attrs, NULL,
-		   (const char **) attrs);
+    attr = ippAddStrings (request, IPP_TAG_OPERATION, IPP_TAG_KEYWORD,
+			  "requested-attributes", n_attrs, NULL,
+			  (const char **) attrs);
     free_requested_attrs (n_attrs, attrs);
+
+    // Every job needs an ID as the key in the result dictionary.
+    if (attr && !ippContainsString (attr, "job-id") &&
+	!ippContainsString (attr, "all") &&
+	!ippContainsString (attr, "job-description"))
+      ippSetString (request, &attr, ippGetCount (attr), "job-id");
   }
 
   debugprintf ("cupsDoRequest(\"/\")\n");
@@ -1627,9 +1633,6 @@ Connection_getJobs (Connection *self, PyObject *args, PyObject *kwds)
 	       (!strcmp (ippGetName (attr), "job-printer-uri") &&
 		ippGetValueTag (attr) == IPP_TAG_URI))
 	val = PyObj_from_UTF8 (ippGetString (attr, 0, NULL));
-      else if (!strcmp (ippGetName (attr), "job-preserved") &&
-	       ippGetValueTag (attr) == IPP_TAG_BOOLEAN)
-	val = PyBool_FromLong (ippGetInteger (attr, 0));
       else {
 	if (ippGetCount (attr) > 1)
 	  val = PyList_from_attr_values (attr);

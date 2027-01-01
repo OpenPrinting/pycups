@@ -369,7 +369,6 @@ build_IPPAttribute (ipp_attribute_t *attr)
 
       debugprintf ("(%p), ", value);
       if (PyList_Append (values, value) != 0) {
-	Py_DECREF (values);
 	Py_DECREF (value);
 	goto out;
       }
@@ -378,7 +377,6 @@ build_IPPAttribute (ipp_attribute_t *attr)
     }
 
     if (unknown_value_tag) {
-      Py_DECREF (values);
       goto out;
     }
 
@@ -580,8 +578,13 @@ cupsipp_iocb_read (PyObject *callable, ipp_uchar_t *buffer, size_t len)
   }
 
   if (PyUnicode_Check (result) || PyBytes_Check (result)) {
+    PyObject *stringobj = NULL;
     if (PyUnicode_Check (result)) {
-      PyObject *stringobj = PyUnicode_AsUTF8String (result);
+      stringobj = PyUnicode_AsUTF8String (result);
+      if (!stringobj) {
+	Py_DECREF (result);
+	goto out;
+      }
       PyBytes_AsStringAndSize (stringobj, &gotbuffer, &got);
     } else {
       PyBytes_AsStringAndSize (result, &gotbuffer, &got);
@@ -590,6 +593,8 @@ cupsipp_iocb_read (PyObject *callable, ipp_uchar_t *buffer, size_t len)
     if (got < 0)
     {
       debugprintf("No returned data.\n");
+      Py_XDECREF (stringobj);
+      Py_DECREF (result);
       goto out;
     }
 
@@ -598,6 +603,7 @@ cupsipp_iocb_read (PyObject *callable, ipp_uchar_t *buffer, size_t len)
       got = len;
     }
     memcpy (buffer, gotbuffer, got);
+    Py_XDECREF (stringobj);
   } else {
     debugprintf ("Unknown result object type!\n");
   }
@@ -703,8 +709,11 @@ IPPRequest_getAttributes (IPPRequest *self, void *closure)
       if (!attribute)
 	goto fail;
 
-      if (PyList_Append (attrs, (PyObject *) attribute) != 0)
+      if (PyList_Append (attrs, (PyObject *) attribute) != 0) {
+	Py_DECREF (attribute);
 	goto fail;
+      }
+      Py_DECREF (attribute);
     }
 
   return attrs;

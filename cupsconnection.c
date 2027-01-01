@@ -2811,14 +2811,17 @@ Connection_setPrinterJobSheets (Connection *self, PyObject *args)
   for (i = 0; i < 2; i++) {
     a = ippAddStrings (request, IPP_TAG_PRINTER, IPP_TAG_NAME,
 		       "job-sheets-default", 2, NULL, NULL);
-    ippSetString(request, &a, 0, strdup (start));
-    ippSetString(request, &a, 1, strdup (end));
+    ippSetString(request, &a, 0, start);
+    ippSetString(request, &a, 1, end);
     Connection_begin_allow_threads (self);
     answer = cupsDoRequest (self->http, request, "/admin/");
     Connection_end_allow_threads (self);
     if (PyErr_Occurred ()) {
       if (answer)
 	ippDelete (answer);
+      free (name);
+      free (start);
+      free (end);
       return NULL;
     }
 
@@ -2974,6 +2977,7 @@ do_requesting_user_names (Connection *self, PyObject *args,
 
   if (!PyList_Check (users)) {
     PyErr_SetString (PyExc_TypeError, "List required");
+    free (name);
     return NULL;
   }
   request = add_modify_printer_request (name);
@@ -2985,25 +2989,26 @@ do_requesting_user_names (Connection *self, PyObject *args,
       for (j = 0; j < num_users; j++) {
 	PyObject *username = PyList_GetItem (users, j); // borrowed ref
 	if (!PyUnicode_Check (username) && !PyBytes_Check (username)) {
-	  int k;
 	  PyErr_SetString (PyExc_TypeError, "String required");
-	  for (k = 0; k < j; k++) {
-	    free ((void *)ippGetString (attr, k, NULL));
-	    ippSetString(request, &attr, k, NULL);
-	  }
 	  ippDelete (request);
+	  free (name);
 	  return NULL;
 	}
-	ippSetString(request, &attr, j, UTF8_from_PyObj (&tmp, username));
+	if (UTF8_from_PyObj (&tmp, username) == NULL) {
+	  ippDelete (request);
+	  free (name);
+	  return NULL;
+	}
+	ippSetString(request, &attr, j, tmp);
 	free(tmp);
       }
     } else {
       attr = ippAddStrings (request, IPP_TAG_PRINTER, IPP_TAG_NAME,
 			    requeststr, 1, NULL, NULL);
       if (strstr (requeststr, "denied"))
-	ippSetString(request, &attr, 0, strdup ("none"));
+	ippSetString(request, &attr, 0, "none");
       else
-	ippSetString(request, &attr, 0, strdup ("all"));
+	ippSetString(request, &attr, 0, "all");
     }
     Connection_begin_allow_threads (self);
     answer = cupsDoRequest (self->http, request, "/admin/");
@@ -3011,6 +3016,7 @@ do_requesting_user_names (Connection *self, PyObject *args,
     if (PyErr_Occurred ()) {
       if (answer)
 	ippDelete (answer);
+      free (name);
       return NULL;
     }
 
@@ -3109,11 +3115,21 @@ Connection_addPrinterOptionDefault (Connection *self, PyObject *args)
 			    opt, len, NULL, NULL);
       for (j = 0; j < len; j++) {
 	PyObject *each = PySequence_GetItem (pyvalue, j);
-	ippSetString(request, &attr, j, PyObject_to_string (each));
+	char *val = PyObject_to_string (each);
+	if (val) {
+	  ippSetString(request, &attr, j, val);
+	  free (val);
+	}
+	Py_XDECREF (each);
       }
-    } else
-      ippAddString (request, IPP_TAG_PRINTER, IPP_TAG_NAME,
-		    opt, NULL, PyObject_to_string (pyvalue));
+    } else {
+      char *val = PyObject_to_string (pyvalue);
+      if (val) {
+	ippAddString (request, IPP_TAG_PRINTER, IPP_TAG_NAME,
+		      opt, NULL, val);
+	free (val);
+      }
+    }
 
     Connection_begin_allow_threads (self);
     answer = cupsDoRequest (self->http, request, "/admin/");
@@ -3121,6 +3137,9 @@ Connection_addPrinterOptionDefault (Connection *self, PyObject *args)
     if (PyErr_Occurred ()) {
       if (answer)
 	ippDelete (answer);
+      free (name);
+      free (option);
+      free (opt);
       return NULL;
     }
 

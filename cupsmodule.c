@@ -1208,8 +1208,8 @@ PyInit_cups(void)
     "Use it like this::\n"
     "  try:\n"
     "    ...\n"
-    "  except cups.HTTPError as (status):\n"
-    "    print 'HTTP status is %d' % status\n"));
+    "  except cups.HTTPError as e:\n"
+    "    print('HTTP status is', e.args[0])\n"));
   HTTPError = PyErr_NewException ("cups.HTTPError", NULL, obj);
   Py_DECREF (obj);
   if (HTTPError == NULL)
@@ -1225,9 +1225,10 @@ PyInit_cups(void)
     "Use it like this::\n"
     "  try:\n"
     "    ...\n"
-    "  except cups.IPPError as (status, description):\n"
-    "    print 'IPP status is %d' % status\n"
-    "    print 'Meaning:', description\n"));
+    "  except cups.IPPError as e:\n"
+    "    status, description = e.args\n"
+    "    print('IPP status is', status)\n"
+    "    print('Meaning:', description)\n"));
   IPPError = PyErr_NewException ("cups.IPPError", NULL, obj);
   Py_DECREF (obj);
   if (IPPError == NULL)
